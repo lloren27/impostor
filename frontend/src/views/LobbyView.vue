@@ -15,7 +15,10 @@
 
     <section class="page__content">
       <section class="card">
-        <h2 class="title">Jugadores</h2>
+        <h2 class="title">Jugadores <span class="player-count">{{ players.length }}/3</span></h2>
+        <p class="start-status" role="status">
+          {{ canStart ? 'Ya podéis empezar' : `Necesitáis ${3 - players.length} jugador${3 - players.length === 1 ? '' : 'es'} más para empezar` }}
+        </p>
 
         <ul class="list">
           <li v-for="p in players" :key="p.id" class="list__item">
@@ -35,7 +38,7 @@
     </section>
 
     <footer class="page__footer">
-      <button v-if="isHost" class="btn btn--secondary" @click="startGame">{{ startLabel }}</button>
+      <button v-if="isHost" class="btn btn--secondary" :disabled="!canStart" @click="startGame">{{ startLabel }}</button>
       <button v-if="isHost" class="btn" @click="copyInviteLink">Copiar enlace</button>
       <button v-if="isHost" class="btn" @click="shareByWhatsApp">Compartir por WhatsApp</button>
       <button class="btn btn--secondary btn--leave" @click="exitToHome">Salir de la sala</button>
@@ -61,18 +64,19 @@ const uiStore = useUiStore()
 const roomCode = computed(() => route.params.code as string)
 
 const players = computed(() => gameStore.players)
+const canStart = computed(() => players.value.length >= 3)
 const isHost = computed(() => gameStore.isHost)
 const mode = computed(() => gameStore.mode)
 const startLabel = computed(() => (mode.value === 'manual' ? 'Repartir roles' : 'Empezar partida'))
 
 function startGame() {
-  if (!roomCode.value) return
+  if (!roomCode.value || !canStart.value) return
   socket.emit('startGame', { roomCode: roomCode.value })
 }
 
 const inviteLink = computed(() => {
   if (!gameStore.roomCode) return ''
-  return `${window.location.origin}/?join=${gameStore.roomCode}`
+  return `${window.location.origin}/join/${encodeURIComponent(gameStore.roomCode)}`
 })
 
 const copyInviteLink = async () => {
@@ -179,5 +183,16 @@ const shareByWhatsApp = () => {
 }
 .title {
   color: #9ca3af;
+}
+.player-count {
+  color: #b4dc51;
+}
+.start-status {
+  margin: 0 0 0.5rem;
+  color: #b4dc51;
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 </style>

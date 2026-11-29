@@ -13,6 +13,10 @@ const routes: RouteRecordRaw[] = [
     path: '/',
     name: 'home',
     component: HomeView,
+    beforeEnter: (to) => {
+      const code = typeof to.query.join === 'string' ? to.query.join.trim() : ''
+      if (code) return { name: 'JoinRoom', params: { roomCode: code.toUpperCase() }, replace: true }
+    },
   },
   {
     path: '/room/:code/lobby',

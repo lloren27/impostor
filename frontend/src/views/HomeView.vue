@@ -23,8 +23,9 @@
     </header>
 
     <section class="page__content">
-      <section v-if="!isInvite" class="card">
+      <section class="card">
         <h2 class="title">Crear sala</h2>
+        <p class="minimum-players-hint">Necesitáis 3 jugadores</p>
 
         <div class="field">
           <input id="name-create" v-model="nameCreate" placeholder="Introduce tu nombre" />
@@ -33,32 +34,31 @@
         <div class="field mode-picker">
           <label class="mode-option" :class="{ 'mode-option--active': createMode === 'classic' }">
             <input type="radio" value="classic" v-model="createMode" />
-            <span>Partida completa</span>
+            <span class="mode-option__text">
+              <strong>Partida completa · Recomendado</strong>
+              <small>Jugad en la web: palabras, votaciones y resultado.</small>
+            </span>
           </label>
 
           <label class="mode-option" :class="{ 'mode-option--active': createMode === 'manual' }">
             <input type="radio" value="manual" v-model="createMode" />
-            <span>Solo reparto de roles</span>
+            <span class="mode-option__text">
+              <strong>Solo reparto de roles</strong>
+              <small>La web reparte roles; jugad y votad fuera de ella.</small>
+            </span>
           </label>
         </div>
 
         <button class="btn" @click="createRoom">Crear</button>
 
-        <p class="only-roles-info">
-          * Si marcas la opción "Solo reparto de roles" no podrás introducir las palabras ni
-          realizar votaciones.
-        </p>
       </section>
 
       <section class="card">
-        <p v-if="isInvite" class="invite-hint">Te han invitado a una sala 🎉</p>
-
         <h2 class="title">Unirse a sala</h2>
 
         <div class="field">
           <input
             id="name-join"
-            ref="nameJoinInput"
             v-model="nameJoin"
             placeholder="Introduce tu nombre"
           />
@@ -69,8 +69,6 @@
             id="room-code-join"
             v-model="roomCodeJoin"
             placeholder="Código de sala"
-            :readonly="isInvite"
-            :class="{ 'input--readonly': isInvite }"
           />
         </div>
 
@@ -135,16 +133,15 @@
 
 <script setup lang="ts">
 import { BACKEND_URL } from '@/services/backendUrl'
-import { nextTick, onMounted, ref } from 'vue'
+import { ref } from 'vue'
 import { useHead } from '@unhead/vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
 import { socket } from '@/services/socket'
 import { useGameStore } from '@/stores/gameStore'
 import FullScreenLoader from '@/components/ui/FullScreenLoader.vue'
 
 const router = useRouter()
 const gameStore = useGameStore()
-const route = useRoute()
 
 const nameCreate = ref('')
 const createMode = ref<'classic' | 'manual'>('classic')
@@ -153,8 +150,6 @@ const roomCodeJoin = ref('')
 const errorMessage = ref<string | null>(null)
 const loading = ref(false)
 
-const nameJoinInput = ref<HTMLInputElement | null>(null)
-const isInvite = ref(false)
 
 useHead({
   title: 'Juego del Impostor Online | Crea una sala y juega con amigos',
@@ -252,16 +247,6 @@ async function joinRoom() {
   }
 }
 
-onMounted(async () => {
-  const joinCode = route.query.join as string | undefined
-  if (joinCode) {
-    isInvite.value = true
-    roomCodeJoin.value = joinCode.toUpperCase()
-    router.replace({ name: 'home', query: {} })
-    await nextTick()
-    nameJoinInput.value?.focus()
-  }
-})
 </script>
 
 <style scoped lang="scss">
@@ -358,6 +343,11 @@ onMounted(async () => {
 .title {
   margin: 0 0 1rem;
   color: #d1d5db;
+}
+
+.minimum-players-hint {
+  margin: -0.5rem 0 1rem;
+  color: #b4dc51;
 }
 
 .field {
@@ -465,10 +455,15 @@ input::placeholder {
   color: #b4dc51;
 }
 
-.only-roles-info {
-  margin-top: 1rem;
-  color: #b4dc51;
-  line-height: 1.45;
+.mode-option__text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.mode-option__text small {
+  color: #9ca3af;
+  line-height: 1.4;
 }
 
 .home-links-card {

@@ -68,5 +68,8 @@ export const CHARACTERS: string[] = [
   "Elvis Presley",
   "Angelina Jolie",
   "Ed Sheeran",
-  "Bruno Mars"
+  "Bruno Mars",
+  "Pedro Sanchez",
+  "Felipe VI",
+  "Froilan",
 ];

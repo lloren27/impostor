@@ -8,7 +8,7 @@
       </h1>
       <section class="card">
         <div class="field">
-          <input id="name-join" v-model="nameJoin" type="text" placeholder="Introduce tu nombre" />
+          <input id="name-join" v-model="nameJoin" type="text" autocomplete="name" placeholder="Introduce tu nombre" @keyup.enter="joinRoom" />
         </div>
 
         <div v-if="errorMessage" class="error-box">
@@ -18,9 +18,6 @@
 
       <button class="btn" :disabled="loading" @click="joinRoom">Entrar a la sala</button>
 
-      <p class="hint">
-        Si el código no es válido o la sala no existe, recibirás un mensaje de error.
-      </p>
     </div>
 
     <FullScreenLoader v-if="loading" text="Entrando en la sala..." />
@@ -28,16 +25,17 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import router from '@/router'
 import { useGameSocket } from '@/composables/useGameSocket'
 import FullScreenLoader from '@/components/ui/FullScreenLoader.vue'
+import { BACKEND_URL } from '@/services/backendUrl'
 
 const route = useRoute()
 const { socket, onRoomJoined, onError } = useGameSocket()
 
-const roomCode = route.params.roomCode as string
+const roomCode = computed(() => (route.params.roomCode as string).trim().toUpperCase())
 const nameJoin = ref('')
 const loading = ref(false)
 const errorMessage = ref<string | null>(null)
@@ -51,7 +49,7 @@ onError(() => {
   loading.value = false
 })
 
-const joinRoom = () => {
+const joinRoom = async () => {
   errorMessage.value = null
 
   if (!nameJoin.value.trim()) {
@@ -59,12 +57,41 @@ const joinRoom = () => {
     return
   }
 
+  if (!/^[A-Z0-9]{2,10}$/.test(roomCode.value)) {
+    errorMessage.value = 'El código de sala no es válido.'
+    return
+  }
+
   loading.value = true
 
-  socket.emit('joinRoom', {
-    roomCode,
-    name: nameJoin.value.trim(),
-  })
+  try {
+    const response = await fetch(`${BACKEND_URL}/rooms/${encodeURIComponent(roomCode.value)}`)
+    if (!response.ok) {
+      errorMessage.value = response.status === 404 ? 'La sala no existe. Revisa el código.' : 'Error conectando con el servidor.'
+      return
+    }
+    const room = await response.json()
+    if (!room.exists) {
+      errorMessage.value = 'La sala no existe. Revisa el código.'
+      return
+    }
+
+    let playerToken: string | undefined
+    try {
+      const saved = JSON.parse(localStorage.getItem('impostor-session') || 'null')
+      if (saved?.roomCode?.toUpperCase() === roomCode.value) playerToken = saved.playerToken
+    } catch { /* La invitación sigue siendo válida sin sesión previa. */ }
+
+    socket.emit('joinRoom', {
+      roomCode: roomCode.value,
+      name: nameJoin.value.trim(),
+      playerToken,
+    })
+  } catch {
+    errorMessage.value = 'Error conectando con el servidor.'
+  } finally {
+    if (errorMessage.value) loading.value = false
+  }
 }
 </script>
 

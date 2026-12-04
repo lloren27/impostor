@@ -3,12 +3,12 @@ import SeoContent from '@/components/seo/SeoContent.vue'
 import { useHead } from '@unhead/vue'
 
 useHead({
-  title: 'Jugar al Impostor Online Gratis | Crea una sala y juega con amigos',
+  title: 'Jugar al Impostor sin registro | Crea una sala gratis',
   meta: [
     {
       name: 'description',
       content:
-        'Juega al impostor online gratis desde móvil o PC. Crea una sala, comparte el código con tus amigos y descubre quién está mintiendo.',
+        'Crea gratis una sala del Impostor y comparte el código con tus amigos. Empezad una partida en el navegador, sin registrarse ni instalar nada.',
     },
   ],
   link: [
@@ -27,8 +27,8 @@ useHead({
         <p class="seo-eyebrow">Juego online multijugador</p>
         <h1>Jugar al Impostor Online Gratis</h1>
         <p class="seo-lead">
-          Crea una sala, comparte el código con tus amigos y empieza una partida en segundos desde
-          móvil, tablet u ordenador.
+          Crea una sala gratis, comparte el código con tus amigos y jugad desde el navegador, sin
+          registro ni descargas.
         </p>
       </div>
     </section>

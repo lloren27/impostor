@@ -152,12 +152,12 @@ const loading = ref(false)
 
 
 useHead({
-  title: 'Juego del Impostor Online | Crea una sala y juega con amigos',
+  title: 'Juego del Impostor online gratis | Juega con amigos',
   meta: [
     {
       name: 'description',
       content:
-        'Juega al Juego del Impostor online gratis con amigos desde móvil o PC. Crea una sala, comparte el código y descubre quién miente.',
+        'Juega al Impostor gratis con amigos, sin registro ni descargas. Crea una sala o únete con un código desde el móvil o el ordenador.',
     },
     { property: 'og:title', content: 'Juego del Impostor Online' },
     {

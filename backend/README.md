@@ -15,7 +15,9 @@ El servidor envía el rol únicamente al socket del jugador correspondiente (`yo
 
 En ambos modos, el backend exige un mínimo de tres jugadores para asignar los roles.
 
-En el estado actual, el personaje se sortea desde la lista `CHARACTERS` de `backend/src/game/characters.ts`.
+Quien crea la sala elige la temática del personaje secreto: `Famosos` (`famous`), `Animales` (`animals`) o `Aleatorio` (`random`). El catálogo y las listas de personajes viven en `backend/src/game/characters.ts`; para añadir una categoría de contenido se amplía esa única fuente backend. `Aleatorio` elige primero una de las categorías de contenido con la misma probabilidad y luego un personaje de su lista. Antes de reiniciar, el anfitrión puede elegir otra temática; si un cliente antiguo no envía `categoryId` al reiniciar, se conserva la de la sala. Las salas antiguas y los clientes que no envían `categoryId` al crear usan `Famosos`.
+
+La temática seleccionada es visible para todos en la sala y durante la partida. En `Aleatorio` se muestra esa opción general, no la categoría que salió. Los snapshots públicos solo incluyen el ID de la temática, nunca el personaje secreto; el rol y el personaje se siguen enviando únicamente al jugador correspondiente.
 
 ## Flujo y reglas de `classic`
 
@@ -49,7 +51,8 @@ graph LR
   VAL --> RM[roomsManagerRedis: reglas y transiciones]
   RM --> STORE[roomStore: lectura y escritura versionada]
   STORE --> LUA[Scripts Lua de comparación y escritura]
-  LUA --> R[Upstash Redis mediante API REST]
+  LUA -->|Producción: API REST| R[Upstash Redis]
+  LUA -->|Local: API REST compatible| SRH[Proxy SRH] --> LOCAL[Redis en Docker]
   B -->|Snapshots públicos y rol privado| S
 ```
 
@@ -63,7 +66,7 @@ En el frontend, las vistas gestionan las pantallas de inicio, sala y partida. `u
 | --- | --- |
 | `backend/src/index.ts` | Servidor HTTP/Express, Socket.IO, validación de identidad y distribución de eventos. |
 | `backend/src/game/types.ts` | Tipos de sala, jugador y fases del juego. |
-| `backend/src/game/characters.ts` | Lista de personajes que se usa en el sorteo actual. |
+| `backend/src/game/characters.ts` | Catálogo ampliable de temáticas, metadatos públicos y sorteo de personajes. |
 | `backend/src/game/roomsManagerRedis.ts` | Creación y transiciones de salas, asignación de roles, turnos, votaciones y resultados. |
 | `backend/src/game/roomStore.ts` y `backend/src/game/lua.ts` | Persistencia Redis, expiración y escrituras versionadas/atómicas. |
 | `backend/src/constants/` | Validación de entradas y códigos de error. |
@@ -84,11 +87,39 @@ En el frontend, las vistas gestionan las pantallas de inicio, sala y partida. `u
 
 - **Frontend:** Vue 3, TypeScript, Vite, Pinia, Vue Router, Vue I18n y `socket.io-client`.
 - **Backend:** Node.js, TypeScript, Express, Socket.IO y `@upstash/redis`.
-- **Persistencia:** salas y datos operativos en Upstash Redis mediante su API REST. El backend controla las reglas y valida las acciones antes de guardar cada cambio.
+- **Persistencia:** en producción se usa Upstash Redis mediante su API REST; el Compose local conecta el mismo cliente a Redis mediante el proxy compatible SRH. El backend controla las reglas y valida las acciones antes de guardar cada cambio.
 
 Ambos paquetes declaran el mismo rango de Node.js: `^20.19.0 || ^22.13.0 || >=24.0.0` (Node 23 no está incluido). No hay scripts de npm en la raíz: instala dependencias y ejecuta los comandos dentro de cada módulo.
 
 ## Desarrollo local
+
+### Backend local con Docker
+
+La opción recomendada para probar el backend y Socket.IO sin credenciales de Upstash es el Compose de la raíz del proyecto. Levanta el backend, Redis y el proxy HTTP compatible con `@upstash/redis`; Redis y el proxy solo son accesibles dentro de la red de Docker. El frontend puede seguir ejecutándose con Vite en el host.
+
+Desde la raíz, ejecuta:
+
+```sh
+docker compose up --build
+```
+
+El backend queda en `http://localhost:4000`, que coincide con el `VITE_BACKEND_URL` predeterminado del frontend. Si ya hay otro backend usando ese puerto, para ese proceso antes de iniciar Compose o usa otro puerto y actualiza `VITE_BACKEND_URL`; por ejemplo:
+
+```sh
+BACKEND_PORT=4001 docker compose up --build
+```
+
+`GET /health` comprueba que el proceso HTTP responde y `GET /health/ready` comprueba también que Redis está accesible. Para probar el handshake Socket.IO sin crear una sala, instala las dependencias del backend si todavía no lo has hecho y ejecuta:
+
+```sh
+cd backend
+npm install
+npm run check:socket
+```
+
+El comprobador usa por defecto `BACKEND_URL=http://localhost:4000` y `SOCKET_ORIGIN=http://localhost:5173`; se pueden sobrescribir para probar otro puerto u origen. `docker compose down` detiene los servicios y conserva los datos locales de Redis; `docker compose down -v` elimina también ese volumen.
+
+Para ejecutar la suite de regresión contra un segundo Redis local aislado, desde la raíz usa `docker compose --profile test run --build --rm tests`. El servicio de pruebas crea su propio `.env.test` dentro del contenedor con valores locales y limpia su Redis entre suites; no toca el Redis de la aplicación ni usa `backend/.env.test` o las credenciales de producción. Fuera de Docker, `npm run test:regressions` continúa usando el Redis de pruebas configurado en `backend/.env.test`.
 
 ### Backend
 
@@ -153,6 +184,7 @@ Ejecuta estos comandos desde el directorio indicado.
 | `npm run dev` | Servidor de desarrollo con recarga. |
 | `npm run type-check` | Comprobación de tipos TypeScript. |
 | `npm run lint` | ESLint sobre `src`. |
+| `npm run check:socket` | Comprueba readiness Redis y el handshake Socket.IO sin crear una sala. |
 | `npm run build` | Compila TypeScript a `dist/`. |
 | `npm start` | Ejecuta `dist/index.js` después de compilar. |
 | `npm run test:security` | Pruebas de seguridad. |
@@ -178,9 +210,11 @@ El backend expone estas rutas HTTP:
 | Método y ruta | Uso |
 | --- | --- |
 | `GET /health` | Comprueba que el servicio HTTP responde. |
+| `GET /health/ready` | Comprueba HTTP y conectividad Redis; responde `503` si Redis no está disponible. |
+| `GET /categories` | Devuelve los IDs y etiquetas bilingües de las temáticas, sin listas de personajes. |
 | `GET /rooms/:code` | Comprueba si existe una sala; no devuelve su estado ni los roles. |
 
-La partida se coordina mediante eventos Socket.IO. Entre los eventos de cliente están `createRoom`, `joinRoom`, `rejoinRoom`, `leaveRoom`, `startGame`, `startWordsRound`, `submitWord`, `submitVote`, `startNextRound`, `restartGame` y `endGame`. El servidor valida los payloads y comprueba la identidad, los permisos y la fase de las acciones de juego antes de modificar la sala.
+La partida se coordina mediante eventos Socket.IO. Entre los eventos de cliente están `createRoom`, `joinRoom`, `rejoinRoom`, `leaveRoom`, `startGame`, `startWordsRound`, `submitWord`, `submitVote`, `startNextRound`, `restartGame` y `endGame`. `createRoom` acepta `categoryId`; si se omite usa `famous` y si no pertenece al catálogo se rechaza. `restartGame` también acepta `categoryId` para cambiar la temática; si se omite conserva la actual. El servidor valida los payloads y comprueba la identidad, los permisos y la fase de las acciones de juego antes de modificar la sala.
 
 El servidor comunica el estado y los resultados mediante eventos como `roomJoined`, `roomState`, `playersUpdated`, `yourRole`, `gameStarted`, `phaseChanged`, `turnChanged`, `wordAdded`, `voteConfirmed`, `tieVote`, `roundResult`, `gameFinished`, `roomEnded` y `errorMessage`. `yourRole` se envía al jugador correspondiente; los eventos de estado compartido no exponen los roles privados. Esta lista orienta sobre el protocolo principal; los nombres y payloads completos están definidos en `backend/src/index.ts`.
 

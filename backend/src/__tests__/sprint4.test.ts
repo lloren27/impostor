@@ -6,6 +6,7 @@ import { once } from "node:events";
 import { parse } from "dotenv";
 import { Redis } from "@upstash/redis";
 import { io, Socket } from "socket.io-client";
+import { CATEGORIES } from "../game/characters";
 
 const root = resolve(__dirname, "../..");
 const testEnv = parse(readFileSync(resolve(root, ".env.test")));
@@ -47,7 +48,7 @@ async function startServer(): Promise<string> {
       DOTENV_CONFIG_PATH: resolve(root, ".env.test"),
       UPSTASH_REDIS_REST_URL: testEnv.UPSTASH_REDIS_REST_URL,
       UPSTASH_REDIS_REST_TOKEN: testEnv.UPSTASH_REDIS_REST_TOKEN,
-      NODE_ENV: "production",
+      NODE_ENV: process.env.TEST_REDIS_LOCAL === "1" ? "development" : "production",
       PORT: "0",
       ALLOWED_ORIGINS: origin,
     },
@@ -82,7 +83,7 @@ function connect(): Promise<Socket> {
   const socket = io(baseUrl, {
     transports: ["websocket"],
     reconnection: false,
-    timeout: 3000,
+    timeout: 10000,
     extraHeaders: { Origin: origin },
   });
   sockets.push(socket);
@@ -95,15 +96,16 @@ function connect(): Promise<Socket> {
   });
 }
 
-async function openRoom(mode: "classic" | "manual") {
+async function openRoom(mode: "classic" | "manual", categoryId = "famous") {
   const hostSocket = await connect();
   const created = waitForEvent(hostSocket, "roomJoined");
-  hostSocket.emit("createRoom", { name: "Alice", mode });
+  hostSocket.emit("createRoom", { name: "Alice", mode, categoryId });
   const [hostRoom] = await created;
   const roomCode = hostRoom.roomCode as string;
   const key = `room:${roomCode.toUpperCase()}`;
   roomKeys.add(key);
   assert.equal(hostRoom.room.mode, mode);
+  assert.equal(hostRoom.room.categoryId, categoryId);
 
   const players = [{
     id: hostRoom.playerId as string,
@@ -132,7 +134,7 @@ async function test(name: string, run: () => Promise<void>): Promise<void> {
     console.log(`PASS ${name}`);
   } catch (error) {
     failed++;
-    console.error(`FAIL ${name}: ${(error as Error).message}`);
+    console.error(`FAIL ${name}: ${(error as Error).stack ?? (error as Error).message}`);
   }
 }
 
@@ -325,9 +327,72 @@ async function testManualRoleDistribution(): Promise<void> {
   assert.equal(await redis.exists(key), 0);
 }
 
+async function testCategoryEndpointValidationAndLegacyDefault(): Promise<void> {
+  const response = await fetch(`${baseUrl}/categories`);
+  assert.equal(response.status, 200);
+  const categories = await response.json() as Record<string, unknown>[];
+  assert.deepEqual(categories.map(category => category.id), ["famous", "animals", "random"]);
+  assert(categories.every(category => !("characters" in category)));
+
+  const invalidSocket = await connect();
+  const rejected = waitForEvent(invalidSocket, "errorMessage");
+  invalidSocket.emit("createRoom", { name: "Invalid", categoryId: "unknown" });
+  const [error] = await rejected;
+  assert.equal(error.code, "INVALID_CATEGORY");
+
+  const legacySocket = await connect();
+  const joined = waitForEvent(legacySocket, "roomJoined");
+  const stateReceived = waitForEvent(legacySocket, "roomState");
+  legacySocket.emit("createRoom", { name: "Legacy" });
+  const [[roomJoined], [state]] = await Promise.all([joined, stateReceived]);
+  const key = `room:${String(roomJoined.roomCode).toUpperCase()}`;
+  roomKeys.add(key);
+  const storedRoom = await redis.get<any>(key);
+  assert.equal(storedRoom?.categoryId, "famous");
+  assert.equal(roomJoined.room.categoryId, "famous");
+  assert.equal(state.categoryId, "famous");
+  assert(!("character" in state));
+}
+
+async function testCategoryAssignmentAndRestart(): Promise<void> {
+  const { hostSocket, players, roomCode, key } = await openRoom("manual", "animals");
+  const roleEvents = players.map(player => waitForEvent(player.socket, "yourRole"));
+  const started = waitForEvent(hostSocket, "gameStarted");
+  hostSocket.emit("startGame", { roomCode });
+  await started;
+  const roles = (await Promise.all(roleEvents)).map(([role]) => role);
+  let room = await redis.get<any>(key);
+  const animalCharacters = CATEGORIES.find(category => category.id === "animals")!.characters;
+  assert.equal(room?.categoryId, "animals");
+  assert(animalCharacters.includes(room?.character));
+  assert(roles.filter(role => !role.isImpostor).every(role => animalCharacters.includes(role.character)));
+
+  const restartedRoles = players.map(player => waitForEvent(player.socket, "yourRole"));
+  const restarted = waitForEvent(hostSocket, "gameStarted");
+  hostSocket.emit("restartGame", { roomCode });
+  await restarted;
+  await Promise.all(restartedRoles);
+  room = await redis.get<any>(key);
+  assert.equal(room?.categoryId, "animals");
+  assert(animalCharacters.includes(room?.character));
+
+  const changed = waitForEvent(hostSocket, "gameStarted");
+  const changedForGuest = waitForEvent(players[1].socket, "gameStarted");
+  hostSocket.emit("restartGame", { roomCode, categoryId: "famous" });
+  const [changeEvent] = await changed;
+  const [guestEvent] = await changedForGuest;
+  room = await redis.get<any>(key);
+  assert.equal(changeEvent.categoryId, "famous");
+  assert.equal(guestEvent.categoryId, "famous");
+  assert.equal(room?.categoryId, "famous");
+  assert(CATEGORIES.find(category => category.id === "famous")!.characters.includes(room?.character));
+}
+
 async function main(): Promise<void> {
   try {
     baseUrl = await startServer();
+    await test("catálogo público, validación y compatibilidad sin temática", testCategoryEndpointValidationAndLegacyDefault);
+    await test("categoría persistida y usada al iniciar y reiniciar", testCategoryAssignmentAndRestart);
     await test("partida classic completa hasta victoria de jugadores", testClassicGameCompletes);
     await test("partida classic con empate, reconexión y cambio de anfitrión", testClassicTieReconnectAndHostTransfer);
     await test("modo manual reparte roles y finaliza la sala", testManualRoleDistribution);

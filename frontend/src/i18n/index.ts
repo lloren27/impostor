@@ -51,6 +51,7 @@ const messages = {
       INVALID_ROOM_CODE: 'El código de sala no es válido.',
       INVALID_TOKEN: 'La sesión no es válida. Vuelve a entrar.',
       INVALID_MODE: 'El modo de juego no es válido.',
+      INVALID_CATEGORY: 'La temática seleccionada no es válida.',
       INVALID_PLAYER_ID: 'El jugador no es válido.',
       ROOM_FULL: 'La sala está llena.',
       RATE_LIMITED: 'Demasiadas solicitudes. Espera un momento y vuelve a intentarlo.',
@@ -60,6 +61,8 @@ const messages = {
     game: {
       tieVoteTitle: 'Empate',
       tieVoteMessage: 'Ha habido un empate. Vuelve a votar entre los jugadores empatados.',
+      themeLabel: 'Temática',
+      restartThemeTitle: 'Elige la temática para la nueva partida',
     },
   },
 
@@ -113,6 +116,7 @@ const messages = {
       INVALID_ROOM_CODE: 'Invalid room code.',
       INVALID_TOKEN: 'Invalid session. Join again.',
       INVALID_MODE: 'Invalid game mode.',
+      INVALID_CATEGORY: 'The selected category is invalid.',
       INVALID_PLAYER_ID: 'Invalid player.',
       ROOM_FULL: 'The room is full.',
       RATE_LIMITED: 'Too many requests. Wait a moment and try again.',
@@ -122,6 +126,8 @@ const messages = {
     game: {
       tieVoteTitle: 'Tie',
       tieVoteMessage: 'There was a tie. Please vote again among the tied players.',
+      themeLabel: 'Theme',
+      restartThemeTitle: 'Choose a theme for the new game',
     },
   },
 }

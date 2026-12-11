@@ -235,21 +235,23 @@ async function testSocketRevocation() {
 
 async function testPublicDataPrivacy() {
   const socket1 = await connect();
+  const created = waitForEvent(socket1, "roomJoined");
   socket1.emit("createRoom", { name: "Alice", mode: "classic" });
-  const [rj1] = await waitForEvent(socket1, "roomJoined");
+  const [rj1] = await created;
   const roomCode = rj1.roomCode;
 
   // Crear un segundo jugador
   const socket2 = await connect();
+  const joined = waitForEvent(socket2, "roomJoined");
+  const playersUpdatedEvent = waitForEvent(socket1, "playersUpdated");
   socket2.emit("joinRoom", {
     roomCode,
     name: "Bob",
   });
+  await joined;
 
   // Capturar playersUpdated — waitForEvent devuelve un array de args
-  const [playersUpdatedArgs] = await Promise.all([
-    waitForEvent(socket1, "playersUpdated"),
-  ]);
+  const [playersUpdatedArgs] = await playersUpdatedEvent;
   // El primer argumento es el objeto { players: [...] }
   const playersUpdated = Array.isArray(playersUpdatedArgs)
     ? playersUpdatedArgs[0]
@@ -476,27 +478,17 @@ async function testDisconnectedPlayerRejected() {
   // Ahora socket1 intenta enviar una palabra.
   // El manejador acepta (socket.data.playerId === alicePlayerId),
   // pero el gestor rechaza (player.socketId null !== callerSocketId).
-  let gotError = false;
-  let errorCode: string | null = null;
-  socket1.once("errorMessage", (err: any) => {
-    gotError = true;
-    errorCode = err.code;
-  });
-
+  const rejected = waitForEvent(socket1, "errorMessage", 8000);
   socket1.emit("submitWord", { roomCode, playerId: alicePlayerId, word: "test" });
-  await delay(500);
 
   try {
+    const [error] = await rejected;
     // Verificar que el gestor rechaza la acción de un jugador desconectado.
     // Estas aserciones están dentro del try para que finally restaure
     // el jugador incluso si fallan.
     assert(
-      gotError,
-      "el gestor debe rechazar submitWord cuando player.socketId es null"
-    );
-    assert(
-      errorCode === "UNAUTHORIZED",
-      `el error debe ser UNAUTHORIZED, pero es ${errorCode}`
+      error.code === "UNAUTHORIZED",
+      `el error debe ser UNAUTHORIZED, pero es ${error.code}`
     );
 
     // Verificar que el estado permanece intacto leyendo directamente de Redis.

@@ -23,6 +23,7 @@ export interface RoundResult {
 export interface GameState {
   roomCode: string | null,
   mode: GameMode,
+  categoryId: string
   me: Player | null
   playerId: string | null
   playerToken: string | null

@@ -1,5 +1,6 @@
 import crypto from "crypto";
-import { CHARACTERS } from "./characters";
+import { pickCharacter } from "./characters";
+import type { CategoryId } from "./characters";
 import { Player, Room } from "./types";
 import { atomicCreateRoomScript } from "./lua";
 import { readRoom, updateRoom, roomKey, ROOM_TTL_SECONDS } from "./roomStore";
@@ -92,7 +93,8 @@ function syncSocketId(player: Player, socketId: string) {
 export async function createRoom(
   hostSocketId: string,
   hostName: string,
-  mode: "classic" | "manual" = "classic"
+  mode: "classic" | "manual" = "classic",
+  categoryId: CategoryId = "famous"
 ): Promise<{ room: Room; player: Player }> {
   // S2.1: crear sala atómicamente con SET NX para evitar colisiones de código
   for (let i = 0; i < 30; i++) {
@@ -118,6 +120,7 @@ export async function createRoom(
       voteEpoch: 0,
       instanceId: crypto.randomUUID(),
       mode,
+      categoryId,
       players: [hostPlayer],
       phase: "lobby",
       character: null,
@@ -538,7 +541,7 @@ function assignRoles(room: Room) {
     alivePlayers[Math.floor(Math.random() * alivePlayers.length)];
   room.impostorId = impostor.id;
 
-  const character = CHARACTERS[Math.floor(Math.random() * CHARACTERS.length)];
+  const character = pickCharacter(room.categoryId);
   room.character = character;
 
   const roles = room.players.map((p) => {
@@ -572,12 +575,13 @@ function assignRoles(room: Room) {
   return { room, roles };
 }
 
-export async function restartGame(roomCode: string, callerSocketId: string) {
+export async function restartGame(roomCode: string, callerSocketId: string, categoryId?: CategoryId) {
   return updateRoom(roomCode, room => {
     pruneDisconnected(room);
     if (room.players.length === 0) throw new Error("ROOM_EMPTY");
     const caller = room.players.find(p => p.socketId === callerSocketId);
     if (!caller?.isHost) throw new Error("ONLY_HOST_CAN_RESTART");
+    if (categoryId !== undefined) room.categoryId = categoryId;
     room.players.forEach(p => { p.alive = true; });
     room.voteEpoch = (room.voteEpoch ?? 0) + 1;
     return assignRoles(room);

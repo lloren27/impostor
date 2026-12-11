@@ -11,6 +11,7 @@
           <template v-if="isManual">Modo: Manual (solo roles)</template>
           <template v-else>Fase: {{ $t(`phases.${gameStore.phase}`) }}</template>
         </p>
+        <p class="page__subtitle">{{ $t('game.themeLabel') }}: <strong>{{ categoryLabel }}</strong></p>
         <div class="players-strip">
           <span
             v-for="p in players"
@@ -51,7 +52,7 @@
 
         <template v-if="gameStore.isHost">
           <p class="info-text">No conocéis al personaje o queréis cambiarlo antes de empezar</p>
-          <button class="btn btn--secondary reset" @click="restartGame">
+          <button class="btn btn--secondary reset" @click="openRestartPopup">
             Repartir roles de nuevo
           </button>
 
@@ -65,7 +66,7 @@
               queráis.
             </p>
 
-            <button class="btn" @click="restartGame">Repartir roles de nuevo</button>
+            <button class="btn" @click="openRestartPopup">Repartir roles de nuevo</button>
             <button class="btn btn--secondary" @click="finishGame">Finalizar sala</button>
           </div>
         </template>
@@ -223,7 +224,7 @@
           <p class="finished-phrase">La partida ha terminado.</p>
 
           <div class="buttons-finished__actions">
-            <button v-if="gameStore.isHost" class="btn" @click="restartGame">
+            <button v-if="gameStore.isHost" class="btn" @click="openRestartPopup">
               Reiniciar partida
             </button>
             <button v-if="gameStore.isHost" class="btn btn--secondary" @click="finishGame">
@@ -250,6 +251,23 @@
     :persistent="true"
     @confirm="confirmLeave"
   />
+  <AppPopup
+    v-model="showRestartPopup"
+    :title="$t('game.restartThemeTitle')"
+    :confirmText="$t('buttons.restart')"
+    :cancelText="$t('common.cancel')"
+    :showCancel="true"
+    :persistent="true"
+    @confirm="restartGame"
+  >
+    <label for="restart-category">{{ $t('game.themeLabel') }}</label>
+    <select id="restart-category" v-model="restartCategoryId">
+      <option v-if="!categoryOptions.length" :value="gameStore.categoryId">{{ categoryLabel }}</option>
+      <option v-for="category in categoryOptions" :key="category.id" :value="category.id">
+        {{ category.label[categoryLocale] }}
+      </option>
+    </select>
+  </AppPopup>
   <FullScreenLoader
     v-if="gameStore.isReconnecting || isPhaseChanging || isSubmittingVote"
     :text="
@@ -270,6 +288,8 @@ import RoleAvatar from '@/components/ui/RoleAvatar.vue'
 import { useHead } from '@unhead/vue'
 import AppPopup from '@/components/ui/AppPopup.vue'
 import type { Player } from '@/interfaces/game.interface'
+import { i18n } from '@/i18n'
+import { fetchCategoryOptions, getCategoryLabel, type CategoryOption } from '@/services/categories'
 
 useHead({
   meta: [{ name: 'robots', content: 'noindex, nofollow' }],
@@ -286,6 +306,11 @@ const currentPlayerId = computed(() => gameStore.currentPlayerId)
 const roundStarterName = computed(() => gameStore.roundStarterName)
 const me = computed(() => gameStore.mePlayer)
 const isManual = computed(() => gameStore.mode === 'manual')
+const categoryOptions = ref<CategoryOption[]>([])
+const categoryLabel = computed(() => getCategoryLabel(categoryOptions.value, gameStore.categoryId, i18n.global.locale.value))
+const categoryLocale = computed(() => (i18n.global.locale.value === 'en' ? 'en' : 'es'))
+const showRestartPopup = ref(false)
+const restartCategoryId = ref(gameStore.categoryId)
 
 const isPhaseChanging = ref(false)
 const isSubmittingVote = ref(false)
@@ -367,9 +392,16 @@ function startNextRound() {
   socket.emit('startNextRound', { roomCode: roomCode.value })
 }
 
+function openRestartPopup() {
+  if (!gameStore.isHost) return
+  restartCategoryId.value = gameStore.categoryId
+  showRestartPopup.value = true
+}
+
 function restartGame() {
+  if (!gameStore.isHost || !roomCode.value) return
   isPhaseChanging.value = true
-  socket.emit('restartGame', { roomCode: roomCode.value })
+  socket.emit('restartGame', { roomCode: roomCode.value, categoryId: restartCategoryId.value })
 }
 
 function finishGame() {
@@ -378,6 +410,10 @@ function finishGame() {
 }
 
 onMounted(() => {
+  void fetchCategoryOptions()
+    .then((options) => { categoryOptions.value = options })
+    .catch(() => {})
+
   onGameStarted(() => {
     isSubmittingVote.value = false
     isPhaseChanging.value = false
@@ -430,6 +466,18 @@ watch(
 </script>
 
 <style scoped>
+#restart-category {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border: 1px solid #1f2937;
+  border-radius: 8px;
+  background: #1a294d;
+  color: #b4dc51;
+  font: inherit;
+}
+
 .word-input {
   display: flex;
   flex-direction: column;

@@ -23,7 +23,7 @@ async function server(): Promise<string> {
     cwd: root, env: { PATH: process.env.PATH, HOME: process.env.HOME,
       UPSTASH_REDIS_REST_URL: testEnv.UPSTASH_REDIS_REST_URL,
       UPSTASH_REDIS_REST_TOKEN: testEnv.UPSTASH_REDIS_REST_TOKEN,
-      DOTENV_CONFIG_PATH: resolve(root, ".env.test"), NODE_ENV: "production", PORT: "0", ALLOWED_ORIGINS: origin },
+      DOTENV_CONFIG_PATH: resolve(root, ".env.test"), NODE_ENV: process.env.TEST_REDIS_LOCAL === "1" ? "development" : "production", PORT: "0", ALLOWED_ORIGINS: origin },
     stdio: ["ignore", "pipe", "pipe"],
   });
   children.push(child);
@@ -74,8 +74,16 @@ async function main() {
         const s = io(url, { transports: [transport], reconnection: false, timeout: 2000 });
         sockets.push(s);
         await new Promise<void>((resolve, reject) => {
-          s.once("connect_error", () => { s.disconnect(); resolve(); });
-          s.once("connect", () => { s.disconnect(); reject(new Error("Origin ausente admitido")); });
+          s.once("connect_error", () => {
+            s.disconnect();
+            if (process.env.TEST_REDIS_LOCAL === "1") reject(new Error("Origin ausente rechazado en desarrollo"));
+            else resolve();
+          });
+          s.once("connect", () => {
+            s.disconnect();
+            if (process.env.TEST_REDIS_LOCAL === "1") resolve();
+            else reject(new Error("Origin ausente admitido"));
+          });
         });
       }
     });

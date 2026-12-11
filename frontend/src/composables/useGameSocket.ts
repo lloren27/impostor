@@ -101,6 +101,7 @@ export function useGameSocket() {
     gameStore.applySnapshot({
       roomCode: state.roomCode,
       mode: state.mode,
+      categoryId: state.categoryId,
       phase: state.phase,
       players: state.players ?? [],
       currentRound: state.currentRound ?? 0,
@@ -150,6 +151,7 @@ export function useGameSocket() {
     currentRound,
     voteEpoch,
     mode,
+    categoryId,
   }: {
     phase: GamePhase
     players: Player[]
@@ -157,12 +159,14 @@ export function useGameSocket() {
     currentRound?: number
     voteEpoch?: number
     mode: GameMode
+    categoryId?: string
   }) {
     gameStore.roomCode = roomCode
     gameStore.updatePlayers(players)
     gameStore.setPhase(phase, currentRound)
     gameStore.voteEpoch = voteEpoch ?? 0
     if (mode) gameStore.mode = mode
+    if (categoryId) gameStore.categoryId = categoryId
     gameStore.resetWords()
     gameStore.resetVoting()
     gameStore.lastRoundResult = null

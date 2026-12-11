@@ -50,7 +50,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   modelValue: boolean
   title?: string
   message?: string
@@ -60,7 +60,11 @@ const props = defineProps<{
   showCancel?: boolean
   showClose?: boolean
   persistent?: boolean
-}>()
+}>(), {
+  showConfirm: true,
+  showCancel: false,
+  showClose: true,
+})
 
 const emit = defineEmits<{
   (e: 'update:modelValue', value: boolean): void
@@ -68,13 +72,13 @@ const emit = defineEmits<{
   (e: 'cancel'): void
 }>()
 
-const hasFooter = computed(() => props.showConfirm ?? props.showCancel ?? true)
-const showConfirmComputed = computed(() => props.showConfirm ?? true)
-const showCancelComputed = computed(() => props.showCancel ?? false)
+const hasFooter = computed(() => props.showConfirm || props.showCancel)
+const showConfirmComputed = computed(() => props.showConfirm)
+const showCancelComputed = computed(() => props.showCancel)
 
 const confirmTextComputed = computed(() => props.confirmText ?? 'Aceptar')
 const cancelTextComputed = computed(() => props.cancelText ?? 'Cancelar')
-const showClose = computed(() => props.showClose ?? true)
+const showClose = computed(() => props.showClose)
 
 function close() {
   emit('update:modelValue', false)
@@ -107,7 +111,7 @@ function onOverlayClick() {
 
   display: flex;
   justify-content: center;
-  align-items: flex-start;
+  align-items: center;
 
   padding: 16px;
   overflow: auto;
@@ -116,7 +120,8 @@ function onOverlayClick() {
 
 /* Contenedor */
 .popup {
-  width: min(420px, 92vw);
+  box-sizing: border-box;
+  width: min(420px, 100%);
   background: #0f172a;
   border-radius: 8px;
   padding: 1.25rem 1.5rem;
@@ -125,7 +130,7 @@ function onOverlayClick() {
 
   display: flex;
   flex-direction: column;
-  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
   overflow: hidden;
 }
 
@@ -186,6 +191,26 @@ function onOverlayClick() {
 .popup__footer :deep(.btn) {
   width: auto;
   min-width: 110px;
+}
+
+@media (max-width: 480px) {
+  .popup-overlay {
+    padding: 12px;
+  }
+
+  .popup {
+    max-height: calc(100dvh - 24px);
+    padding: 1rem;
+  }
+
+  .popup__footer {
+    flex-direction: column-reverse;
+  }
+
+  .popup__footer :deep(.btn) {
+    width: 100%;
+    min-height: 44px;
+  }
 }
 
 /* Transiciones */

@@ -49,6 +49,15 @@
           </label>
         </div>
 
+        <div v-if="categoryOptions" class="field">
+          <label for="category-create">Temática</label>
+          <select id="category-create" v-model="createCategoryId">
+            <option v-for="category in categoryOptions" :key="category.id" :value="category.id">
+              {{ category.label[categoryLocale] }}
+            </option>
+          </select>
+        </div>
+
         <button class="btn" @click="createRoom">Crear</button>
 
       </section>
@@ -133,7 +142,9 @@
 
 <script setup lang="ts">
 import { BACKEND_URL } from '@/services/backendUrl'
-import { ref } from 'vue'
+import { fetchCategoryOptions, type CategoryOption } from '@/services/categories'
+import { i18n } from '@/i18n'
+import { computed, onMounted, ref } from 'vue'
 import { useHead } from '@unhead/vue'
 import { useRouter } from 'vue-router'
 import { socket } from '@/services/socket'
@@ -145,10 +156,19 @@ const gameStore = useGameStore()
 
 const nameCreate = ref('')
 const createMode = ref<'classic' | 'manual'>('classic')
+const categoryOptions = ref<CategoryOption[] | null>(null)
+const createCategoryId = ref('famous')
+const categoryLocale = computed(() => (i18n.global.locale.value === 'en' ? 'en' : 'es'))
 const nameJoin = ref('')
 const roomCodeJoin = ref('')
 const errorMessage = ref<string | null>(null)
 const loading = ref(false)
+
+onMounted(() => {
+  void fetchCategoryOptions()
+    .then((options) => { categoryOptions.value = options })
+    .catch(() => { categoryOptions.value = null })
+})
 
 
 useHead({
@@ -178,7 +198,11 @@ function createRoom() {
   errorMessage.value = null
   loading.value = true
 
-  socket.emit('createRoom', { name: nameCreate.value.trim(), mode: createMode.value })
+  socket.emit('createRoom', {
+    name: nameCreate.value.trim(),
+    mode: createMode.value,
+    ...(categoryOptions.value ? { categoryId: createCategoryId.value } : {}),
+  })
 
   socket.once('roomJoined', (payload) => {
     gameStore.setRoomJoined(payload)
@@ -374,6 +398,19 @@ input {
     BlinkMacSystemFont,
     'Segoe UI',
     sans-serif;
+}
+
+select {
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: 12px;
+  border: 1px solid #1f2937;
+  background: rgba(26, 41, 77, 0.9);
+  color: #b4dc51;
+  padding: 12px 14px;
+  min-height: 48px;
+  font-size: 1rem;
+  font-family: inherit;
 }
 
 input::placeholder {

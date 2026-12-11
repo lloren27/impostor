@@ -24,6 +24,8 @@ import {
 } from "./game/roomsManagerRedis";
 import { KNOWN_ERROR_CODES } from "./constants/errors";
 import { GameMode, Player, Room, toPublicPlayer } from "./game/types";
+import { CATEGORY_OPTIONS, resolveCategoryId } from "./game/characters";
+import { redis } from "./game/lua";
 import { recordMetric } from "./metrics";
 import {
   validateEvent,
@@ -32,6 +34,7 @@ import {
   validateRoomCode,
   validatePlayerToken,
   validateMode,
+  validateCategoryId,
   validatePlayerId,
 } from "./constants/validation";
 
@@ -51,6 +54,19 @@ app.use(express.json());
 
 app.get("/health", (_req, res) => {
   res.json({ status: "ok" });
+});
+
+app.get("/health/ready", async (_req, res) => {
+  try {
+    await redis.ping();
+    res.json({ status: "ok" });
+  } catch {
+    res.status(503).json({ status: "unavailable", dependency: "redis" });
+  }
+});
+
+app.get("/categories", (_req, res) => {
+  res.json(CATEGORY_OPTIONS);
 });
 
 // Endpoint para comprobar si existe una sala
@@ -124,6 +140,7 @@ function emitRoomStateToSocket(socket: any, room: any, playerId?: string) {
   socket.emit("roomState", {
     roomCode: room.code,
     mode: room.mode,
+    categoryId: resolveCategoryId(room.categoryId),
     phase: room.phase,
     players: room.players.map((p: any) => ({
       id: p.id,
@@ -226,6 +243,7 @@ io.on("connection", (socket) => {
           room: {
             code: room.code,
             mode: room.mode,
+            categoryId: resolveCategoryId(room.categoryId),
             phase: room.phase,
             players: room.players.map(toPublicPlayer),
             currentRound: room.currentRound,
@@ -252,11 +270,12 @@ io.on("connection", (socket) => {
 
   socket.on(
     "createRoom",
-    async (payload: { name: string; mode?: GameMode }) => {
+    async (payload: { name: string; mode?: GameMode; categoryId?: string }) => {
       try {
         // S2.2: validar entradas
         const name = validateName(payload.name);
         const mode = payload.mode ? validateMode(payload.mode) : "classic";
+        const categoryId = validateCategoryId(payload.categoryId);
 
         // S3.1: resolver membresía anterior antes de crear la nueva sala
         const previousRoomCode = socket.data.roomCode;
@@ -281,7 +300,7 @@ io.on("connection", (socket) => {
           socket.data.playerId = undefined;
         }
 
-        const { room, player } = await createRoom(socket.id, name, mode);
+        const { room, player } = await createRoom(socket.id, name, mode, categoryId);
 
         // S1.2: asociar identidad al socket
         socket.data.roomCode = room.code;
@@ -297,6 +316,7 @@ io.on("connection", (socket) => {
           room: {
             code: room.code,
             mode: room.mode,
+            categoryId: resolveCategoryId(room.categoryId),
             phase: room.phase,
             players: room.players.map(toPublicPlayer),
             currentRound: room.currentRound,
@@ -394,6 +414,7 @@ io.on("connection", (socket) => {
           room: {
             code: room.code,
             mode: room.mode,
+            categoryId: resolveCategoryId(room.categoryId),
             phase: room.phase,
             players: room.players.map(toPublicPlayer),
             currentRound: room.currentRound,
@@ -631,14 +652,16 @@ io.on("connection", (socket) => {
     }
   });
 
-  socket.on("restartGame", async (payload: { roomCode: string }) => {
+  socket.on("restartGame", async (payload: { roomCode: string; categoryId?: string }) => {
     try {
       const roomCode = validateRoomCode(payload.roomCode);
+      const categoryId = payload.categoryId === undefined ? undefined : validateCategoryId(payload.categoryId);
 
       // restartGame ya valida host dentro
       const { room: updatedRoom, roles } = await restartGame(
         roomCode.toUpperCase(),
-        socket.id
+        socket.id,
+        categoryId
       );
 
       roles.forEach((r) => {
@@ -653,6 +676,7 @@ io.on("connection", (socket) => {
       io.to(updatedRoom.code).emit("gameStarted", {
         roomCode: updatedRoom.code,
         mode: updatedRoom.mode,
+        categoryId: resolveCategoryId(updatedRoom.categoryId),
         phase: updatedRoom.phase,
         players: updatedRoom.players.map(toPublicPlayer),
         currentRound: updatedRoom.currentRound,

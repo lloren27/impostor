@@ -1,4 +1,5 @@
 import { settings } from "../config";
+import { CATEGORIES, CategoryId } from "../game/characters";
 /**
  * S2.2 — Validación de entradas y límites de uso.
  *
@@ -88,6 +89,14 @@ export function validateMode(mode: unknown): "classic" | "manual" {
   throw new Error("INVALID_MODE");
 }
 
+export function validateCategoryId(id: unknown): CategoryId {
+  if (id === undefined) return "famous";
+  if (id === "random" || CATEGORIES.some(category => category.id === id)) {
+    return id as CategoryId;
+  }
+  throw new Error("INVALID_CATEGORY");
+}
+
 /**
  * Valida un playerId.
  * Debe ser un string no vacío.
@@ -116,7 +125,11 @@ export function validateEvent(event: string, payload: unknown): Record<string, u
   const p = payload as Record<string, unknown>;
   switch (event) {
     case "createRoom":
-      return { name: validateName(p.name), mode: p.mode === undefined ? "classic" : validateMode(p.mode) };
+      return {
+        name: validateName(p.name),
+        mode: p.mode === undefined ? "classic" : validateMode(p.mode),
+        categoryId: validateCategoryId(p.categoryId),
+      };
     case "joinRoom":
       return { roomCode: validateRoomCode(p.roomCode), name: validateName(p.name),
         playerToken: p.playerToken === undefined ? undefined : validatePlayerToken(p.playerToken) };
@@ -127,7 +140,10 @@ export function validateEvent(event: string, payload: unknown): Record<string, u
     case "submitVote":
       return { roomCode: validateRoomCode(p.roomCode), voterId: validatePlayerId(p.voterId), targetId: validatePlayerId(p.targetId),
         voteEpoch: p.voteEpoch === undefined ? 0 : Number.isSafeInteger(p.voteEpoch) && (p.voteEpoch as number) >= 0 ? p.voteEpoch : (() => { throw new Error("INVALID_VOTE_EPOCH"); })() };
-    case "startGame": case "startWordsRound": case "startNextRound": case "restartGame": case "endGame":
+    case "restartGame":
+      return { roomCode: validateRoomCode(p.roomCode),
+        categoryId: p.categoryId === undefined ? undefined : validateCategoryId(p.categoryId) };
+    case "startGame": case "startWordsRound": case "startNextRound": case "endGame":
       return { roomCode: validateRoomCode(p.roomCode) };
     default: throw new Error("INVALID_EVENT");
   }

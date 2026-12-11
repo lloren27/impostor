@@ -10,6 +10,7 @@
         </div>
 
         <p class="page__subtitle">Comparte el código con tus amigos para que se unan.</p>
+        <p class="page__subtitle">{{ $t('game.themeLabel') }}: <strong>{{ categoryLabel }}</strong></p>
       </div>
     </header>
 
@@ -47,11 +48,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useGameSocket } from '@/composables/useGameSocket'
 import { useUiStore } from '@/stores/uiStore'
 import { useHead } from '@unhead/vue'
+import { i18n } from '@/i18n'
+import { fetchCategoryOptions, getCategoryLabel, type CategoryOption } from '@/services/categories'
 
 useHead({
   meta: [{ name: 'robots', content: 'noindex, nofollow' }],
@@ -60,14 +63,22 @@ useHead({
 const route = useRoute()
 const { socket, gameStore, exitToHome } = useGameSocket()
 const uiStore = useUiStore()
+const categoryOptions = ref<CategoryOption[]>([])
 
 const roomCode = computed(() => route.params.code as string)
+const categoryLabel = computed(() => getCategoryLabel(categoryOptions.value, gameStore.categoryId, i18n.global.locale.value))
 
 const players = computed(() => gameStore.players)
 const canStart = computed(() => players.value.length >= 3)
 const isHost = computed(() => gameStore.isHost)
 const mode = computed(() => gameStore.mode)
 const startLabel = computed(() => (mode.value === 'manual' ? 'Repartir roles' : 'Empezar partida'))
+
+onMounted(() => {
+  void fetchCategoryOptions()
+    .then((options) => { categoryOptions.value = options })
+    .catch(() => {})
+})
 
 function startGame() {
   if (!roomCode.value || !canStart.value) return

@@ -1,4 +1,4 @@
-export const CHARACTERS: string[] = [
+const FAMOUS_CHARACTERS: string[] = [
   "Messi",
   "Julio Iglesias",
   "Elon Musk",
@@ -73,3 +73,70 @@ export const CHARACTERS: string[] = [
   "Felipe VI",
   "Froilan",
 ];
+
+export const CHARACTERS = FAMOUS_CHARACTERS;
+
+export const CATEGORIES = [
+  {
+    id: "famous",
+    label: { es: "Famosos", en: "Famous people" },
+    characters: FAMOUS_CHARACTERS,
+  },
+  {
+    id: "animals",
+    label: { es: "Animales", en: "Animals" },
+    characters: [
+      "Perro",
+      "Gato",
+      "León",
+      "Elefante",
+      "Jirafa",
+      "Tigre",
+      "Delfín",
+      "Pingüino",
+      "Águila",
+      "Tortuga",
+      "Canguro",
+      "Oso",
+      "Lobo",
+      "Zorro",
+      "Cebra",
+      "Mono",
+      "Cocodrilo",
+      "Rinoceronte",
+      "Koala",
+      "Pulpo",
+    ],
+  },
+] as const;
+
+export type CategoryId = (typeof CATEGORIES)[number]["id"] | "random";
+
+export interface CategoryOption {
+  id: CategoryId;
+  label: { es: string; en: string };
+}
+
+export const CATEGORY_OPTIONS: CategoryOption[] = [
+  ...CATEGORIES.map(({ id, label }) => ({ id, label })),
+  { id: "random", label: { es: "Aleatorio", en: "Random" } },
+];
+
+export function resolveCategoryId(id?: string | null): CategoryId {
+  if (id === "random" || CATEGORIES.some(category => category.id === id)) {
+    return id as CategoryId;
+  }
+
+  return "famous";
+}
+
+export function pickCharacter(id?: string | null): string {
+  const categoryId = resolveCategoryId(id);
+  const fallbackCategory = CATEGORIES[0];
+  const category = categoryId === "random"
+    ? CATEGORIES[Math.floor(Math.random() * CATEGORIES.length)] ?? fallbackCategory
+    : CATEGORIES.find(candidate => candidate.id === categoryId) ?? fallbackCategory;
+  const characters = category.characters;
+
+  return characters[Math.floor(Math.random() * characters.length)] ?? FAMOUS_CHARACTERS[0];
+}

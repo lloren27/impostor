@@ -5,6 +5,7 @@ export const useGameStore = defineStore('game', {
   state: (): GameState => ({
     roomCode: null,
     mode: 'classic', 
+    categoryId: 'famous',
     playerId: null as string | null,
     playerToken: null as string | null,
     me: null,
@@ -57,6 +58,7 @@ export const useGameStore = defineStore('game', {
     setRoomJoined(payload: any) {
       this.roomCode = payload.roomCode
       this.mode = payload.room?.mode ?? payload.mode ?? 'classic'
+      this.categoryId = payload.room?.categoryId ?? 'famous'
       this.playerId = payload.playerId ?? payload.player.id
       // S1.1: el token viene en playerToken; player ya no incluye token
       this.playerToken = payload.playerToken
@@ -163,6 +165,7 @@ export const useGameStore = defineStore('game', {
     applySnapshot(snapshot: {
       roomCode: string
       mode: string
+      categoryId?: string
       phase: GamePhase
       players: { id: string; name: string; alive: boolean; isHost?: boolean; connected?: boolean }[]
       currentRound: number
@@ -179,6 +182,7 @@ export const useGameStore = defineStore('game', {
     }) {
       this.roomCode = snapshot.roomCode
       this.mode = snapshot.mode as 'classic' | 'manual'
+      this.categoryId = snapshot.categoryId ?? 'famous'
       this.phase = snapshot.phase
       this.currentRound = snapshot.currentRound
       this.voteEpoch = snapshot.voteEpoch

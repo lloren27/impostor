@@ -1,5 +1,7 @@
 // src/game/types.ts
 
+import type { CategoryId } from "./characters";
+
 export type GamePhase =
   | "lobby"
   | "reveal"
@@ -60,6 +62,8 @@ export interface Room {
   instanceId?: string;
   code: string;
   mode: GameMode;
+  /** Ausente en salas anteriores a las temáticas; se interpreta como "famous". */
+  categoryId?: CategoryId;
   players: Player[];
   phase: GamePhase;
   character: string | null;

@@ -1,0 +1,95 @@
+services:
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis-http:
+    image: hiett/serverless-redis-http:0.0.10
+    environment:
+      SRH_MODE: env
+      SRH_TOKEN: local-dev-token
+      SRH_CONNECTION_STRING: redis://redis:6379
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  redis-test:
+    profiles: ["test"]
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis-http-test:
+    profiles: ["test"]
+    image: hiett/serverless-redis-http:0.0.10
+    environment:
+      SRH_MODE: env
+      SRH_TOKEN: local-test-token
+      SRH_CONNECTION_STRING: redis://redis-test:6379
+    depends_on:
+      redis-test:
+        condition: service_healthy
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    init: true
+    ports:
+      - "${BACKEND_PORT:-4000}:4000"
+    environment:
+      NODE_ENV: development
+      PORT: 4000
+      ALLOWED_ORIGINS: "${ALLOWED_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}"
+      UPSTASH_REDIS_REST_URL: http://redis-http:80
+      UPSTASH_REDIS_REST_TOKEN: local-dev-token
+    depends_on:
+      redis-http:
+        condition: service_started
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:4000/health/ready').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+
+  tests:
+    profiles: ["test"]
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: build
+    environment:
+      TEST_REDIS_LOCAL: "1"
+      UPSTASH_REDIS_REST_URL: http://redis-http-test:80
+      UPSTASH_REDIS_REST_TOKEN: local-test-token
+    depends_on:
+      redis-http-test:
+        condition: service_started
+    command:
+      - sh
+      - -c
+      - |
+        set -e
+        printf 'UPSTASH_REDIS_REST_URL=http://redis-http-test:80\nUPSTASH_REDIS_REST_TOKEN=local-test-token\n' > .env.test
+        for suite in categories security atomicity sprint2 sprint3 sprint4; do
+          node -e 'const { Redis } = require("@upstash/redis"); new Redis({ url: process.env.UPSTASH_REDIS_REST_URL, token: process.env.UPSTASH_REDIS_REST_TOKEN }).flushdb().catch(error => { console.error(error); process.exitCode = 1; })'
+          npm run "test:$$suite"
+        done
+
+volumes:
+  redis_data:

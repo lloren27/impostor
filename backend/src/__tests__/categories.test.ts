@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
-import { validateEvent } from "../constants/validation";
 import { CATEGORIES, CATEGORY_OPTIONS, pickCharacter, resolveCategoryId } from "../game/characters";
+
+// La validación carga la configuración del servidor, pero esta prueba no conecta con Redis.
+process.env.UPSTASH_REDIS_REST_URL = "https://example.invalid";
+process.env.UPSTASH_REDIS_REST_TOKEN = "test-token";
+const { validateEvent } = require("../constants/validation") as typeof import("../constants/validation");
 
 function withRandom(values: number[], run: () => void): void {
   const originalRandom = Math.random;

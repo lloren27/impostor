@@ -14,9 +14,15 @@ function withRandom(values: number[], run: () => void): void {
 
 const famous = CATEGORIES.find(category => category.id === "famous")!;
 const animals = CATEGORIES.find(category => category.id === "animals")!;
+const things = CATEGORIES.find(category => category.id === "things")!;
 
-assert.deepEqual(CATEGORY_OPTIONS.map(option => option.id), ["famous", "animals", "random"]);
+assert.deepEqual(CATEGORY_OPTIONS.map(option => option.id), ["famous", "animals", "things", "random"]);
 assert(CATEGORY_OPTIONS.every(option => !("characters" in option)));
+assert.deepEqual(CATEGORY_OPTIONS.find(option => option.id === "things")?.label, { es: "Cosas", en: "Things" });
+assert(things.characters.length >= 20);
+assert(things.characters.includes("Árbol de Navidad"));
+assert(things.characters.includes("Turrón"));
+assert(things.characters.includes("Roscón de Reyes"));
 
 withRandom([0], () => {
   assert.equal(pickCharacter("famous"), famous.characters[0]);
@@ -24,7 +30,10 @@ withRandom([0], () => {
 withRandom([0.99], () => {
   assert.equal(pickCharacter("animals"), animals.characters[animals.characters.length - 1]);
 });
-withRandom([0.99, 0], () => {
+withRandom([0.99], () => {
+  assert.equal(pickCharacter("things"), things.characters[things.characters.length - 1]);
+});
+withRandom([0.5, 0], () => {
   assert.equal(pickCharacter("random"), animals.characters[0]);
 });
 withRandom([0, 0], () => {
@@ -41,7 +50,9 @@ assert.equal(resolveCategoryId(undefined), "famous");
 assert.equal(resolveCategoryId("removed-category"), "famous");
 assert.equal(validateEvent("createRoom", { name: "Host" }).categoryId, "famous");
 assert.equal(validateEvent("createRoom", { name: "Host", categoryId: "random" }).categoryId, "random");
+assert.equal(validateEvent("createRoom", { name: "Host", categoryId: "things" }).categoryId, "things");
 assert.equal(validateEvent("restartGame", { roomCode: "ABCD", categoryId: "animals" }).categoryId, "animals");
+assert.equal(validateEvent("restartGame", { roomCode: "ABCD", categoryId: "things" }).categoryId, "things");
 assert.equal(validateEvent("restartGame", { roomCode: "ABCD" }).categoryId, undefined);
 assert.throws(
   () => validateEvent("restartGame", { roomCode: "ABCD", categoryId: "unknown" }),

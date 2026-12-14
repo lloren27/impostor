@@ -331,7 +331,8 @@ async function testCategoryEndpointValidationAndLegacyDefault(): Promise<void> {
   const response = await fetch(`${baseUrl}/categories`);
   assert.equal(response.status, 200);
   const categories = await response.json() as Record<string, unknown>[];
-  assert.deepEqual(categories.map(category => category.id), ["famous", "animals", "random"]);
+  assert.deepEqual(categories.map(category => category.id), ["famous", "animals", "things", "random"]);
+  assert.deepEqual(categories.find(category => category.id === "things")?.label, { es: "Cosas", en: "Things" });
   assert(categories.every(category => !("characters" in category)));
 
   const invalidSocket = await connect();

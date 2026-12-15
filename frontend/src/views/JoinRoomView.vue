@@ -134,4 +134,36 @@ input::placeholder {
 .join-title {
   text-align: center;
 }
+
+/* Móviles muy pequeños (iPhone SE, 13 mini, etc. - 375px o menos) */
+@media (max-width: 375px) {
+  .join-title {
+    font-size: 1.25rem;
+  }
+
+  .page__title {
+    font-size: 1.5rem;
+  }
+
+  .card {
+    padding: 16px 12px;
+  }
+
+  input {
+    min-height: 40px;
+    padding: 8px 10px;
+    font-size: 0.9rem;
+  }
+
+  .btn {
+    min-height: 40px;
+    padding: 0.7rem 0.875rem;
+    font-size: 0.9rem;
+  }
+
+  .error-box {
+    padding: 6px 8px;
+    font-size: 0.8rem;
+  }
+}
 </style>

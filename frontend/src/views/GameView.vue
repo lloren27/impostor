@@ -734,4 +734,96 @@ input::placeholder {
 .btn-home:active {
   transform: scale(0.99);
 }
+
+/* Móviles muy pequeños (iPhone SE, 13 mini, etc. - 375px o menos) */
+@media (max-width: 375px) {
+  .page__title {
+    font-size: 1.5rem;
+  }
+
+  .page__subtitle {
+    font-size: 0.85rem;
+  }
+
+  .header-top {
+    gap: 8px;
+  }
+
+  .btn-home {
+    padding: 6px 10px;
+    font-size: 0.8rem;
+  }
+
+  .players-strip__item {
+    padding: 3px 6px;
+    font-size: 0.8rem;
+  }
+
+  .card--with-avatar {
+    padding-right: 80px;
+  }
+
+  .card--with-avatar :deep(.portrait) {
+    width: 60px;
+    height: 60px;
+  }
+
+  .word-input input {
+    min-height: 40px;
+    padding: 8px 10px;
+    font-size: 0.9rem;
+  }
+
+  .btn {
+    min-height: 40px;
+    padding: 0.7rem 0.875rem;
+    font-size: 0.9rem;
+  }
+
+  .vote-option {
+    padding: 14px 16px;
+    gap: 12px;
+    font-size: 0.9rem;
+  }
+
+  .vote-option__dot {
+    width: 18px;
+    height: 18px;
+  }
+
+  .list__item {
+    padding: 8px 10px;
+    font-size: 0.9rem;
+  }
+
+  .info-text {
+    font-size: 0.8rem;
+  }
+
+  .resolution {
+    font-size: 1.5rem;
+  }
+
+  .buttons-finished {
+    gap: 8px;
+  }
+
+  .buttons-finished__actions {
+    gap: 8px;
+  }
+
+  .manual-actions {
+    gap: 8px;
+  }
+
+  .btn-home {
+    padding: 6px 10px;
+    font-size: 0.8rem;
+  }
+
+  #restart-category {
+    padding: 8px 10px;
+    font-size: 0.9rem;
+  }
+}
 </style>

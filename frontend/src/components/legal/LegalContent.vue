@@ -44,4 +44,26 @@ onMounted(async () => {
 .legal-card h2 {
   margin-top: 1.5rem;
 }
+
+/* Móviles muy pequeños (iPhone SE, 13 mini, etc. - 375px o menos) */
+@media (max-width: 375px) {
+  .page--legal {
+    padding: 1.25rem 0.75rem;
+  }
+
+  .legal-card {
+    padding: 1.25rem;
+    border-radius: 6px;
+    font-size: 0.9rem;
+  }
+
+  .legal-card h1 {
+    font-size: 1.5rem;
+  }
+
+  .legal-card h2 {
+    font-size: 1.25rem;
+    margin-top: 1.25rem;
+  }
+}
 </style>

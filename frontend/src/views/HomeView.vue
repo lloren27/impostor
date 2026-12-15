@@ -611,4 +611,83 @@ input::placeholder {
     padding: 1rem;
   }
 }
+
+/* Móviles muy pequeños (iPhone SE, 13 mini, etc. - 375px o menos) */
+@media (max-width: 375px) {
+  .page--home {
+    padding: 0.875rem 0.75rem 2rem;
+  }
+
+  .img-header {
+    max-width: 280px;
+  }
+
+  .page__title {
+    font-size: 1.75rem;
+  }
+
+  .page__subtitle {
+    font-size: 0.9rem;
+  }
+
+  .hero-links {
+    gap: 8px 12px;
+  }
+
+  .card,
+  .home-links-card,
+  .seo-content {
+    padding: 0.875rem;
+  }
+
+  .title {
+    font-size: 1rem;
+  }
+
+  .field {
+    margin-bottom: 8px;
+  }
+
+  input,
+  select {
+    padding: 10px 12px;
+    min-height: 44px;
+    font-size: 0.95rem;
+  }
+
+  .btn {
+    min-height: 42px;
+    padding: 0.75rem 0.875rem;
+    font-size: 0.9rem;
+  }
+
+  .mode-option {
+    padding: 10px 12px;
+  }
+
+  .mode-option__text small {
+    font-size: 0.75rem;
+  }
+
+  .home-link-card {
+    padding: 10px;
+    font-size: 0.9rem;
+  }
+
+  .seo-content h2 {
+    font-size: 1rem;
+  }
+
+  .seo-content p {
+    font-size: 0.9rem;
+  }
+
+  .steps-grid article h3 {
+    font-size: 0.95rem;
+  }
+
+  .steps-grid article p {
+    font-size: 0.875rem;
+  }
+}
 </style>

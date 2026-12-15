@@ -26,7 +26,7 @@
   align-items: center;
   gap: 10px;
   background: rgba(26, 41, 77, 0.9);
-  margin:10px
+  margin: 10px 0;
 }
 
 /* Botones base */
@@ -98,5 +98,33 @@
 @media (min-width: $bp-tablet) {
   .page__footer {
     flex-direction: row;
+  }
+}
+
+/* Móviles muy pequeños (iPhone SE, 13 mini, etc. - 375px o menos) */
+@media (max-width: 375px) {
+  .btn {
+    padding: 10px 12px;
+    font-size: 0.9rem;
+    min-height: 42px;
+  }
+
+  .card {
+    padding: 16px 12px;
+  }
+
+  .list__item {
+    padding: 8px 10px;
+    font-size: 0.9rem;
+  }
+
+  .badge {
+    padding: 3px 6px;
+    font-size: 0.7rem;
+  }
+
+  .round-indicator {
+    padding: 6px 8px;
+    font-size: 0.8rem;
   }
 }

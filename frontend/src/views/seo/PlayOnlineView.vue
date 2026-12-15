@@ -250,4 +250,40 @@ useHead({
     padding: 2rem 1rem;
   }
 }
+
+/* Móviles muy pequeños (iPhone SE, 13 mini, etc. - 375px o menos) */
+@media (max-width: 375px) {
+  .seo-hero,
+  .seo-section,
+  .seo-cta {
+    padding: 1.5rem 0.875rem;
+  }
+
+  .seo-hero h1,
+  .seo-section h2,
+  .seo-cta h2 {
+    font-size: 1.5rem;
+  }
+
+  .seo-lead {
+    font-size: 1rem;
+  }
+
+  .seo-button {
+    min-height: 42px;
+    padding: 0.75rem 1rem;
+    font-size: 0.9rem;
+  }
+
+  .seo-card,
+  .seo-step {
+    padding: 1rem;
+  }
+
+  .seo-step__number {
+    width: 1.75rem;
+    height: 1.75rem;
+    font-size: 0.9rem;
+  }
+}
 </style>

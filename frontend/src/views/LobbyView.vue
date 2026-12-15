@@ -206,4 +206,58 @@ const shareByWhatsApp = () => {
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+/* Móviles muy pequeños (iPhone SE, 13 mini, etc. - 375px o menos) */
+@media (max-width: 375px) {
+  .page__title {
+    font-size: 1.5rem;
+  }
+
+  .page__subtitle {
+    font-size: 0.85rem;
+  }
+
+  .title {
+    font-size: 1rem;
+  }
+
+  .player-count {
+    font-size: 0.9rem;
+  }
+
+  .start-status {
+    font-size: 0.9rem;
+  }
+
+  .list__item {
+    padding: 8px 10px;
+  }
+
+  .player__name {
+    font-size: 0.9rem;
+  }
+
+  .player__status {
+    font-size: 0.8rem;
+  }
+
+  .badge {
+    padding: 3px 6px;
+    font-size: 0.7rem;
+  }
+
+  .btn {
+    min-height: 40px;
+    padding: 0.7rem 0.875rem;
+    font-size: 0.9rem;
+  }
+
+  .btn-copy {
+    font-size: 1rem;
+  }
+
+  .page__footer {
+    gap: 8px;
+  }
+}
 </style>

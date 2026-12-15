@@ -55,4 +55,21 @@ p {
   cursor: pointer;
   border: none;
 }
+
+/* Móviles muy pequeños (iPhone SE, 13 mini, etc. - 375px o menos) */
+@media (max-width: 375px) {
+  h1 {
+    font-size: 3.5rem;
+  }
+
+  p {
+    font-size: 1rem;
+  }
+
+  .btn {
+    padding: 0.5rem 0.875rem;
+    font-size: 0.9rem;
+    min-height: 40px;
+  }
+}
 </style>

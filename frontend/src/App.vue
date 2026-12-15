@@ -120,4 +120,23 @@ body {
     line-height: 1.4;
   }
 }
+
+@media (max-width: 375px) {
+  .app-footer {
+    font-size: 0.8rem;
+    padding: 12px 8px 16px;
+  }
+
+  .app-footer__group {
+    gap: 0.5rem 0.75rem;
+  }
+
+  .app-footer a {
+    font-size: 0.8rem;
+  }
+
+  .app-footer__copy {
+    font-size: 0.7rem;
+  }
+}
 </style>

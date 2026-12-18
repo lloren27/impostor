@@ -80,6 +80,14 @@ export function useGameSocket() {
       return
     }
 
+    // Un enlace de invitación a otra sala tiene prioridad sobre la sesión guardada:
+    // no reconectar a la sala antigua, el jugador se unirá a la nueva desde JoinRoomView
+    const current = router.currentRoute.value
+    if (current.name === 'JoinRoom') {
+      const inviteCode = String(current.params.roomCode ?? '').trim().toUpperCase()
+      if (inviteCode && inviteCode !== roomCode.toUpperCase()) return
+    }
+
     if (rejoinAttempted) return
     rejoinAttempted = true
 
